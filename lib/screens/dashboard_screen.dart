@@ -43,8 +43,8 @@ class DashboardScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Welcome back, ${user?.name ?? 'User'}! 👋',
+                    Text( // Assuming user model has a 'name' property.
+                      'Welcome back, ${user?.firstName ?? 'User'}! 👋',
                       style: TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,

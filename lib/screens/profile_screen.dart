@@ -1,282 +1,233 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../services/auth_service.dart';
 import '../models/user_model.dart';
+import '../services/auth_service.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({Key? key}) : super(key: key);
+  const ProfileScreen({super.key});
 
   @override
-  _ProfileScreenState createState() => _ProfileScreenState();
+  State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  final _formKey = GlobalKey<FormState>();
-  late TextEditingController _nameController;
-  late TextEditingController _ageController;
-  late TextEditingController _weightController;
-  late TextEditingController _heightController;
-  String? _fitnessGoal;
-  bool _isEditing = false;
+  bool _isLoading = false;
 
-  final List<String> fitnessGoals = [
-    'weight_loss',
-    'maintenance',
-    'muscle_gain'
-  ];
+  Future<void> _logout(BuildContext context) async {
+    setState(() {
+      _isLoading = true;
+    });
 
-  @override
-  void initState() {
-    super.initState();
-    final user = Provider.of<AuthService>(context, listen: false).currentUser;
-    _nameController = TextEditingController(text: user?.name ?? '');
-    _ageController = TextEditingController(text: user?.age?.toString() ?? '');
-    _weightController = TextEditingController(text: user?.weight?.toString() ?? '');
-    _heightController = TextEditingController(text: user?.height?.toString() ?? '');
-    _fitnessGoal = user?.fitnessGoal;
+    try {
+      final authService = Provider.of<AuthService>(context, listen: false);
+      await authService.logout();
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Logged out successfully')),
+      );
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Logout failed: $e')),
+      );
+    } finally {
+      setState(() {
+        _isLoading = false;
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final authService = Provider.of<AuthService>(context);
-    final user = authService.currentUser;
+    // Get user data from AuthService, which is the source of truth.
+    final user = Provider.of<AuthService>(context).currentUser;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text('Profile'),
-        backgroundColor: Colors.green,
-        foregroundColor: Colors.white,
+        title: const Text('Profile'),
+        backgroundColor: Colors.blue,
         actions: [
           IconButton(
-            icon: Icon(_isEditing ? Icons.save : Icons.edit),
-            onPressed: () {
-              if (_isEditing) {
-                _saveProfile(context);
-              } else {
-                setState(() {
-                  _isEditing = true;
-                });
-              }
-            },
+            icon: const Icon(Icons.logout),
+            onPressed: _isLoading ? null : () => _logout(context),
+            tooltip: 'Logout',
           ),
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            children: [
-              // User Avatar
-              CircleAvatar(
-                radius: 50,
-                backgroundColor: Colors.green[100],
-                child: Icon(
-                  Icons.person,
-                  size: 50,
-                  color: Colors.green,
-                ),
-              ),
-              SizedBox(height: 16),
-              Text(
-                user?.email ?? '',
-                style: TextStyle(
-                  fontSize: 18,
-                  color: Colors.grey[600],
-                ),
-              ),
-              SizedBox(height: 24),
-
-              // Profile Form
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Column(
-                    children: [
-                      _buildEditableField(
-                        'Name',
-                        Icons.person,
-                        _nameController,
-                        isEditable: _isEditing,
-                      ),
-                      SizedBox(height: 12),
-                      Row(
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Profile Header
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Row(
                         children: [
-                          Expanded(
-                            child: _buildEditableField(
-                              'Age',
-                              Icons.cake,
-                              _ageController,
-                              isNumber: true,
-                              isEditable: _isEditing,
+                          CircleAvatar(
+                            radius: 40,
+                            backgroundColor: Colors.blue[100],
+                            child: Icon(
+                              Icons.person,
+                              size: 40,
+                              color: Colors.blue,
                             ),
                           ),
-                          SizedBox(width: 12),
+                          const SizedBox(width: 16),
                           Expanded(
-                            child: _buildEditableField(
-                              'Weight (kg)',
-                              Icons.monitor_weight,
-                              _weightController,
-                              isNumber: true,
-                              isEditable: _isEditing,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${user?.firstName ?? 'User'} ${user?.lastName ?? ''}'
+                                      .trim(),
+                                  style: const TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  user?.email ?? 'No email',
+                                  style: TextStyle(
+                                    color: Colors.grey[600],
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.green[50],
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(color: Colors.green),
+                                  ),
+                                  child: Text(
+                                    'Eco Warrior',
+                                    style: TextStyle(
+                                      color: Colors.green[700],
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
                       ),
-                      SizedBox(height: 12),
-                      _buildEditableField(
-                        'Height (cm)',
-                        Icons.height,
-                        _heightController,
-                        isNumber: true,
-                        isEditable: _isEditing,
-                      ),
-                      SizedBox(height: 12),
-                      _buildFitnessGoalDropdown(),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+
+                  // Stats Section
+                  const Text(
+                    'Your Impact',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  GridView.count(
+                    crossAxisCount: 2,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    childAspectRatio: 1.5,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                    children: [
+                      _buildStatCard(
+                          'Carbon Saved', '15.7 kg', Icons.eco, Colors.green),
+                      _buildStatCard('Activities', '24', Icons.directions_walk,
+                          Colors.blue),
+                      _buildStatCard('Calories', '2,850',
+                          Icons.local_fire_department, Colors.orange),
+                      _buildStatCard('Distance', '67.3 km',
+                          Icons.directions_bike, Colors.purple),
                     ],
                   ),
-                ),
-              ),
+                  const SizedBox(height: 20),
 
-              if (_isEditing) ...[
-                SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () {
-                          setState(() {
-                            _isEditing = false;
-                            _resetForm(authService.currentUser!);
-                          });
-                        },
-                        child: Text('Cancel'),
-                      ),
+                  // Settings Section
+                  const Text(
+                    'Settings',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
                     ),
-                    SizedBox(width: 12),
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: _saveProfile,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.green,
-                          foregroundColor: Colors.white,
+                  ),
+                  const SizedBox(height: 12),
+                  Card(
+                    child: Column(
+                      children: [
+                        ListTile(
+                          leading: const Icon(Icons.notifications),
+                          title: const Text('Notifications'),
+                          trailing: Switch(
+                            value: true,
+                            onChanged: (value) {},
+                          ),
                         ),
-                        child: Text('Save'),
-                      ),
+                        const Divider(height: 1),
+                        ListTile(
+                          leading: const Icon(Icons.privacy_tip),
+                          title: const Text('Privacy'),
+                          onTap: () {},
+                        ),
+                        const Divider(height: 1),
+                        ListTile(
+                          leading: const Icon(Icons.help),
+                          title: const Text('Help & Support'),
+                          onTap: () {},
+                        ),
+                        const Divider(height: 1),
+                        ListTile(
+                          leading: const Icon(Icons.info),
+                          title: const Text('About'),
+                          onTap: () {},
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-              ],
-            ],
-          ),
+                  ),
+                ],
+              ),
+            ),
+    );
+  }
+
+  Widget _buildStatCard(
+      String title, String value, IconData icon, Color color) {
+    return Card(
+      elevation: 2,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: color, size: 30),
+            const SizedBox(height: 8),
+            Text(
+              value,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            Text(
+              title,
+              style: const TextStyle(
+                fontSize: 12,
+                color: Colors.grey,
+              ),
+            ),
+          ],
         ),
       ),
     );
-  }
-
-  Widget _buildEditableField(
-    String label,
-    IconData icon,
-    TextEditingController controller, {
-    bool isNumber = false,
-    required bool isEditable,
-  }) {
-    return TextFormField(
-      controller: controller,
-      enabled: isEditable,
-      keyboardType: isNumber ? TextInputType.number : TextInputType.text,
-      decoration: InputDecoration(
-        labelText: label,
-        prefixIcon: Icon(icon),
-        border: OutlineInputBorder(),
-      ),
-      validator: (value) {
-        if (isEditable && (value == null || value.isEmpty)) {
-          return 'Please enter $label';
-        }
-        return null;
-      },
-    );
-  }
-
-  Widget _buildFitnessGoalDropdown() {
-    return DropdownButtonFormField<String>(
-      value: _fitnessGoal,
-      decoration: InputDecoration(
-        labelText: 'Fitness Goal',
-        prefixIcon: Icon(Icons.fitness_center),
-        border: OutlineInputBorder(),
-      ),
-      items: fitnessGoals.map((goal) {
-        String displayText = goal.replaceAll('_', ' ');
-        displayText = displayText[0].toUpperCase() + displayText.substring(1);
-        return DropdownMenuItem(
-          value: goal,
-          child: Text(displayText),
-        );
-      }).toList(),
-      onChanged: _isEditing
-          ? (value) {
-              setState(() {
-                _fitnessGoal = value;
-              });
-            }
-          : null,
-    );
-  }
-
-  void _saveProfile([BuildContext? context]) async {
-    if (_formKey.currentState!.validate()) {
-      final authService = Provider.of<AuthService>(context!, listen: false);
-      final currentUser = authService.currentUser!;
-
-      final updatedUser = User(
-        id: currentUser.id,
-        email: currentUser.email,
-        name: _nameController.text.trim(),
-        age: _ageController.text.isNotEmpty ? int.parse(_ageController.text) : null,
-        weight: _weightController.text.isNotEmpty ? double.parse(_weightController.text) : null,
-        height: _heightController.text.isNotEmpty ? double.parse(_heightController.text) : null,
-        fitnessGoal: _fitnessGoal,
-      );
-
-      final result = await authService.updateProfile(updatedUser);
-
-      if (result['success'] == true) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Profile updated successfully!'),
-            backgroundColor: Colors.green,
-          ),
-        );
-        setState(() {
-          _isEditing = false;
-        });
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(result['error'] ?? 'Failed to update profile'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    }
-  }
-
-  void _resetForm(User user) {
-    _nameController.text = user.name;
-    _ageController.text = user.age?.toString() ?? '';
-    _weightController.text = user.weight?.toString() ?? '';
-    _heightController.text = user.height?.toString() ?? '';
-    _fitnessGoal = user.fitnessGoal;
-  }
-
-  @override
-  void dispose() {
-    _nameController.dispose();
-    _ageController.dispose();
-    _weightController.dispose();
-    _heightController.dispose();
-    super.dispose();
   }
 }
